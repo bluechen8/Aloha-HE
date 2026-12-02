@@ -40,7 +40,7 @@ module ComputeCore #(
 					done_ins_computation,                                // instruction computation finished
 					grant_ext_io,                                        // grant BRAM access to send64/receive64 or to DMA
           dma_bram_byte_wea, dma_bram_abs_addr, dina_dma, doutb_dma, dma_bram_en, // DMA interface
-          k_kg, k_kw, k_scale, k_gad, k_perm_h, m_aloha_mem                              // C'-3: storage banks lifted to top (SyncReadMem)
+          k_kg, k_kw, k_scale, k_gad, k_perm_h, ratio_mul, ratio_shift, m_aloha_mem                              // C'-3: storage banks lifted to top (SyncReadMem)
 					);
 
 
@@ -88,6 +88,10 @@ input [53:0] k_scale;
 // the whole command.
 input [53:0] k_gad;
 input [LOGN:0] k_perm_h;
+// REFRESH output ratio for CenterLift's snapshot pass: 2^20 + M and
+// min(20 - e, 67). Held for the command (fhe_top FHE_REFRESH_RATIO).
+input [20:0] ratio_mul;
+input [6:0]  ratio_shift;
 // C'-2 free-run PRNG controls (default-tie for legacy: reseed_en=1, prng_rst_i=rst):
 //   reseed_en  - 1 => this sampling pass reloads the Trivium from `seed` (the
 //                per-pass-reload default, keystream restarts at word0). 0 => the
@@ -314,7 +318,8 @@ CenterLift #(.LOGN(LOGN), .BRAM_RD_LAT(BRAM_RD_LAT)) center_lift (
     .rd_addr(lift_rd_addr), .wr_addr(lift_wr_addr),
     .msg0(m_aloha_mem.ntt_msg0_doutb), .msg1(m_aloha_mem.ntt_msg1_doutb),
     .saved(rns_read_data), .wr_data(lift_data), .wr_en(lift_we), .done(lift_done),
-    .k0(m_aloha_mem.ntt_v0_doutb), .k1(m_aloha_mem.ntt_v1_doutb), .k_scale(k_scale), .k_data(lift_k_data)
+    .k0(m_aloha_mem.ntt_v0_doutb), .k1(m_aloha_mem.ntt_v1_doutb), .k_scale(k_scale), .k_data(lift_k_data),
+    .ratio_mul(ratio_mul), .ratio_shift(ratio_shift)
 );
 
 
